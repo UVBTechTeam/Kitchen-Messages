@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>iPad Messenger (p5.party)</title>
+
+  <!-- PWA manifest -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#202020">
+
+  <!-- p5.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+  <!-- p5.party -->
+  <script src="https://cdn.jsdelivr.net/npm/p5.party@latest/dist/p5.party.min.js"></script>
+
+  <style>
+    html,body { height:100%; margin:0; background:#202020; font-family:system-ui,-apple-system; }
+    .ui { position: absolute; top:10px; left:10px; z-index:20; background: rgba(255,255,255,0.95); padding:10px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.2); }
+    .ui input, .ui button { margin:6px 4px; padding:8px; font-size:16px; border-radius:6px; border:1px solid #ccc; }
+    #lastMsg { position:absolute; bottom:10px; left:10px; color:#fff; z-index:20; background:rgba(0,0,0,0.3); padding:6px 10px; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <div class="ui" id="controls">
+    <input id="nameInput" placeholder="Your name (e.g. iPad A)" />
+    <button id="joinBtn">Join</button>
+    <br/>
+    <input id="msgInput" placeholder="Short message" style="width:200px;" />
+    <button id="sendBtn">Send</button>
+    <button id="dismissBtn" style="display:none;">Dismiss</button>
+    <div id="status" style="font-size:12px; color:#444; margin-top:6px;">Not connected</div>
+  </div>
+
+  <div id="lastMsg">No messages yet</div>
+
+<script>
+let flashing = false;
+let lastMsg = "No messages yet";
+let myName = "";
+const ROOM = "ipadMessengerRoom";
+
+function setup(){
+  createCanvas(windowWidth, windowHeight);
+
+  const nameInput = document.getElementById('nameInput');
+  const joinBtn = document.getElementById('joinBtn');
+  const sendBtn = document.getElementById('sendBtn');
+  const msgInput = document.getElementById('msgInput');
+  const dismissBtn = document.getElementById('dismissBtn');
+  const status = document.getElementById('status');
+
+  joinBtn.onclick = () => {
+    myName = nameInput.value.trim() || ("iPad-" + floor(random(1000)));
+    status.textContent = 'Connecting...';
+    partyConnect("wss://p5.party/open", ROOM, "main", { name: myName })
+      .then(() => {
+        status.textContent = 'Connected as ' + myName;
+        joinBtn.disabled = true;
+        nameInput.disabled = true;
+      })
+      .catch(err => {
+        status.textContent = 'Connect error';
+        console.error(err);
+      });
+  };
+
+  sendBtn.onclick = () => {
+    const text = msgInput.value.trim();
+    if (!text) return;
+    partyEmit("chatMessage", { from: myName, text: text });
+    msgInput.value = "";
+  };
+
+  dismissBtn.onclick = () => {
+    flashing = false;
+    dismissBtn.style.display = 'none';
+  };
+
+  partySubscribe("chatMessage", (data) => {
+    lastMsg = (data.from || "Anon") + ": " + (data.text || "");
+    document.getElementById('lastMsg').textContent = lastMsg;
+    flashing = true;
+    dismissBtn.style.display = 'inline-block';
+  });
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+}
+
+function draw(){
+  if (flashing) {
+    if (floor(millis()/350) % 2 === 0) background(255, 100, 0);
+    else background(40);
+  } else {
+    background(32);
+  }
+
+  fill(255);
+  textAlign(CENTER, CENTER);
+  textSize(20);
+  text("iPad Messenger", width/2, height/2 - 40);
+  textSize(16);
+  text(lastMsg, width/2, height/2);
+}
+
+function windowResized(){ resizeCanvas(windowWidth, windowHeight); }
+</script>
+</body>
+</html>
