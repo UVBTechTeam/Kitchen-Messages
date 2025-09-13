@@ -1,0 +1,20 @@
+{
+  "name": "iPad Messenger",
+  "short_name": "Messenger",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#202020",
+  "theme_color": "#202020",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4ac.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/512x512/1f4ac.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
